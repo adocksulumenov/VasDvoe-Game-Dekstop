@@ -1,0 +1,23 @@
+{
+  "name": "vas-dvoe",
+  "productName": "VasDvoe",
+  "version": "1.0.0",
+  "description": "ВАС ДВОЕ — короткий хоррор от первого лица",
+  "main": "electron/main.cjs",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs && electron .",
+    "dist": "node tools/build.mjs && node tools/dist.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@fontsource/marck-script": "^6.0.0",
+    "@fontsource/oswald": "^6.0.0",
+    "@fontsource/pt-mono": "^6.0.0",
+    "@fontsource/pt-serif": "^6.0.0",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

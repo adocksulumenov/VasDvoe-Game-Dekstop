@@ -1,0 +1,2 @@
+import { packager } from '@electron/packager'; import path from 'path'; const R = path.resolve(import.meta.dirname, '..');
+const o = await packager({ dir: R, name: 'VasDvoe', platform: 'win32', arch: 'x64', out: path.join(R, 'dist'), overwrite: true, prune: true, asar: true, icon: path.join(R, 'electron/icon.ico'), appCopyright: '2026', win32metadata: { ProductName: 'ВАС ДВОЕ', FileDescription: 'ВАС ДВОЕ', CompanyName: 'VasDvoe' }, ignore: [/^\/(src|tools|assets|dist|node_modules|\.claude)($|\/)/, /^\/package-lock\.json$/, /^\/README\.md$/] }); console.log('dist', o.join());

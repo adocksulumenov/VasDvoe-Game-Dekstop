@@ -1,0 +1,12 @@
+// electron tools/shot.cjs <сценарий.js> [q] — скрытое окно, выполняет сценарий, пишет кадры
+const { app, BrowserWindow } = require('electron'); const fs = require('fs'), path = require('path');
+const args = process.argv.slice(process.argv.findIndex(a => a.endsWith('shot.cjs')) + 1); const code = fs.readFileSync(args[0], 'utf8'); const out = args[1]; const q = args[2] || 'q=2'; const limit = +(args[3] || 70);
+app.setPath('userData', path.join(out, 'ud_' + path.basename(args[0], '.js'))); app.commandLine.appendSwitch('force_high_performance_gpu'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.commandLine.appendSwitch('disable-renderer-backgrounding'); app.commandLine.appendSwitch('disable-background-timer-throttling'); app.commandLine.appendSwitch('mute-audio'); app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+const t0 = Date.now(); const T = () => ((Date.now() - t0) / 1000).toFixed(1); const done = c => { app.exit(c); };
+app.whenReady().then(async () => {
+  const w = new BrowserWindow({ width: 1600, height: 900, show: false, useContentSize: true, webPreferences: { backgroundThrottling: false, offscreen: false } }); let errs = 0; let ready; const R = new Promise(r => { ready = r; });
+  w.webContents.on('console-message', (e, l, m) => { const msg = e.message ?? m, lv = e.level ?? l; if (String(msg).startsWith('READY')) { ready(); console.log(T(), msg); } else if (/X4008|Security Warning|cloneUniforms|already non-indexed/.test(msg)) { } else if (lv === 'error' || lv === 3 || lv === 'warning' || lv === 2) { if (errs++ < 14) console.log(T(), lv, String(msg).slice(0, 1400)); } else if (String(msg).startsWith('>')) console.log(T(), msg); });
+  setTimeout(() => { console.log('TIMEOUT', T()); done(2); }, limit * 1000); w.loadFile(path.join(__dirname, '../app/index.html'), { search: 'test&' + q }); await R;
+  const shot = async (n, ui) => { let buf; if (ui) { buf = (await w.webContents.capturePage()).toJPEG(88); } else { const u = await w.webContents.executeJavaScript(`document.querySelector('#c').toDataURL('image/jpeg',.9)`); buf = Buffer.from(u.split(',')[1], 'base64'); } fs.writeFileSync(path.join(out, n + '.jpg'), buf); };
+  const js = s => w.webContents.executeJavaScript(s); try { await (new (Object.getPrototypeOf(async function () { }).constructor)('js', 'shot', 'log', 'w', code))(js, shot, (...a) => console.log(T(), ...a), w); } catch (e) { console.log('SCRIPT', e.message || e); } console.log('done', T()); done(0);
+});

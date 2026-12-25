@@ -1,0 +1,31 @@
+import * as THREE from 'three';
+import { floorY } from './exterior.js';
+import { hand, kerosene } from './body.js';
+import { A } from './audio.js';
+import { U } from './materials.js';
+
+export class Player {
+  constructor(cam, scene) {
+    this.cam = cam; this.pos = new THREE.Vector3(-41, 0, 8.4); this.vel = new THREE.Vector3(); this.yaw = 0; this.pitch = 0; this.k = {}; this.lock = true; this.look = true; this.bob = 0; this.sens = 1; this.cols = []; this.eye = 1.66; this.shake = 0; this.y = 0; this.moving = 0; this.speedK = 1; this.lastStep = 0; this.lean = 0;
+    this.vm = new THREE.Group(); const h = hand(0x26303c); h.rotation.set(-.10, .10, 0); this.lan = new THREE.Group(); const k = kerosene(); k.position.y = -.278; this.lan.add(k); this.ker = k; this.lan.position.set(-.004, -.012, -.004); this.lan.scale.setScalar(.86); this.hand = h; this.vm.add(h, this.lan); this.vm.scale.setScalar(.92); this.vm.traverse(o => { o.layers.set(1); o.castShadow = false; }); cam.add(this.vm); cam.layers.enable(1); scene.add(cam);
+    this.light = new THREE.PointLight(0xffa659, 0, 14, 1.75); this.light.castShadow = true; this.light.shadow.mapSize.set(512, 512); this.light.shadow.camera.near = .12; this.light.shadow.camera.far = 14; this.light.shadow.bias = -.004; this.light.shadow.normalBias = .03; this.light.shadow.radius = 3; scene.add(this.light);
+    this.on = true; this.lk = 1; this.sw = new THREE.Vector2(); this.sv = new THREE.Vector2(); this.ly = 0; this.lp = 0; this.I = 4.0; this.flameK = 1;
+  }
+  tp(x, z, yaw, pitch = 0) { this.pos.set(x, 0, z); this.y = floorY(x, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = pitch; this.ly = yaw; }
+  mouse(dx, dy) { if (!this.look) return; this.yaw -= dx * .0021 * this.sens; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy * .0021 * this.sens)); }
+  collide(p, r) { for (let it = 0; it < 2; it++) for (const c of this.cols) { if (c.off) continue; const x = Math.max(c.x0, Math.min(p.x, c.x1)), z = Math.max(c.z0, Math.min(p.z, c.z1)); let dx = p.x - x, dz = p.z - z; const d2 = dx * dx + dz * dz; if (d2 >= r * r) continue; if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x = x + dx / d * r; p.z = z + dz / d * r; } else { const l = p.x - c.x0, rr = c.x1 - p.x, t = p.z - c.z0, b = c.z1 - p.z, m = Math.min(l, rr, t, b); if (m === l) p.x = c.x0 - r; else if (m === rr) p.x = c.x1 + r; else if (m === t) p.z = c.z0 - r; else p.z = c.z1 + r; } } }
+  update(dt, t) {
+    const k = this.k; let f = 0, s = 0; if (!this.lock) { f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0); s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0); } const n = Math.hypot(f, s) || 1; const out = this.pos.x < -2.8; this.run = !this.lock && (k.ShiftLeft || k.ShiftRight) && f > 0; const sp = (this.run ? (out ? 3.1 : 3.3) : (out ? 1.95 : 1.85)) * this.speedK; const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); const tx = (-sy * f + cy * s) / n * sp, tz = (-cy * f - sy * s) / n * sp; const a = Math.min(1, dt * 8); this.vel.x += (tx - this.vel.x) * a; this.vel.z += (tz - this.vel.z) * a;
+    const px = this.pos.x, pz = this.pos.z; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.collide(this.pos, .27);
+    if (this.pos.x < -2.8) { const dx = this.pos.x + 24, dz = this.pos.z - 3; const e = Math.hypot(dx / 27, dz / 14); if (e > 1) { this.pos.x = -24 + dx / e; this.pos.z = 3 + dz / e; this.edge = true; } else this.edge = false; }
+    const mv = Math.hypot(this.pos.x - px, this.pos.z - pz), v = mv / Math.max(dt, 1e-4); this.moving += (Math.min(1, v / 1.8) - this.moving) * Math.min(1, dt * 8); this.bob += mv * 4.15; if (Math.floor(this.bob / Math.PI) !== this.lastStep) { this.lastStep = Math.floor(this.bob / Math.PI); if (v > .3) A.step(out ? 'snow' : 'wood', null, (this.run ? .75 : .42) * (this.stepK ?? 1)); }
+    this.y += (floorY(this.pos.x, this.pos.z) - this.y) * Math.min(1, dt * 10); const b = this.moving; const wind = this.windShake || 0; const sh = this.shake; this.shake *= Math.exp(-dt * 3.2);
+    this.cam.position.set(this.pos.x + Math.cos(this.yaw) * Math.sin(this.bob) * .022 * b, this.y + this.eye + Math.abs(Math.cos(this.bob)) * -.045 * b + Math.sin(t * 1.3) * .004 + (Math.random() - .5) * .03 * sh, this.pos.z - Math.sin(this.yaw) * Math.sin(this.bob) * .022 * b);
+    this.cam.rotation.set(this.pitch + Math.sin(t * .9) * .003 + (Math.sin(t * 7.3) * .5 + Math.sin(t * 11.1)) * .0035 * wind + (Math.random() - .5) * .05 * sh, this.yaw + Math.sin(t * 5.1) * .003 * wind + (Math.random() - .5) * .04 * sh, Math.sin(this.bob) * .004 * b + (this.lean || 0), 'YXZ');
+    // фонарь: инерция
+    const dy = this.yaw - this.ly, dp = this.pitch - this.lp; this.ly = this.yaw; this.lp = this.pitch; const st = 60, dm = 4.5; this.sv.x += (-this.sw.x * st - this.sv.x * dm + dy / Math.max(dt, .004) * 1.6 + Math.cos(this.bob) * 7 * b + Math.sin(t * 3.7) * 6 * wind) * dt; this.sv.y += (-this.sw.y * st - this.sv.y * dm + Math.sin(this.bob * 2) * 5 * b + dp / Math.max(dt, .004) * .8) * dt; this.sv.clampScalar(-6, 6); this.sw.addScaledVector(this.sv, dt); this.sw.clampScalar(-.6, .6);
+    this.lan.rotation.set(-this.pitch * .85 + this.sw.y * .7, 0, this.sw.x * .8); const down = this.down || 0; this.vm.position.set(.30 + Math.sin(this.bob) * .007 * b - dy * .12, -.20 + Math.abs(Math.cos(this.bob)) * -.010 * b + dp * .1 - down * .5 - this.pitch * .02, -.66); 
+    const lk = this.on ? 1 : 0; this.lk += (lk - this.lk) * Math.min(1, dt * (lk ? 5 : 12)); const fl = .90 + .06 * Math.sin(t * 11 + Math.sin(t * 7.7) * 2) + .05 * Math.sin(t * 23.7) * Math.sin(t * 3.1) + (wind ? .06 * Math.sin(t * 31) : 0); const K = this.lk * fl * this.flameK * (1 - down); this.K = K; const u = this.ker.userData; u.flame.visible = K > .02; u.flame.scale.set(.75, 2.1 * (.6 + .5 * K), .75); u.flame.material.color.setRGB(14 * K, 5.6 * K, 1.7 * K);
+    this.cam.updateMatrixWorld(); u.flame.getWorldPosition(this.light.position); this.light.position.x -= Math.sin(this.yaw) * .20; this.light.position.z -= Math.cos(this.yaw) * .20; this.light.position.y += .07; this.light.intensity = this.I * K; this.light.castShadow = true; U.uLant.value.set(this.light.position.x, this.light.position.y, this.light.position.z, .42 * K);
+  }
+}

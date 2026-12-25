@@ -1,0 +1,9 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>ВАС ДВОЕ</title><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c"></canvas><div id="dot"></div><div id="prompt"><i>E</i><span></span></div><div id="task"><b>ЗАДАЧА</b><span></span></div><div id="hint"></div><div id="sub"></div><div id="choice"></div>
+<div id="note"><div class="p"><h3></h3><div class="t"></div></div><em>E — закрыть</em></div><div id="cards"></div>
+<div id="title"><h1>ВАС ДВОЕ</h1><small></small></div>
+<section id="menu"><h1>ВАС ДВОЕ</h1><h2>Полярная станция «Полынья». Декабрь 1986</h2><nav><button data-a="new">Новая игра</button><button data-a="cont">Продолжить</button><button data-a="set">Настройки</button><button data-a="quit">Выход</button></nav><footer>Лучше играть в темноте и в наушниках</footer></section>
+<section id="pause"><h2>Пауза</h2><nav><button data-a="resume">Продолжить</button><button data-a="set">Настройки</button><button data-a="menu">Выйти в меню</button></nav></section>
+<section id="settings"><h2>Настройки</h2><label>Чувствительность мыши<input type="range" id="s_sens" min=".3" max="2.5" step=".05"></label><label>Громкость<input type="range" id="s_vol" min="0" max="1" step=".02"></label><label>Яркость<input type="range" id="s_br" min=".6" max="1.8" step=".02"></label><label>Качество<select id="s_q"><option value="0">Низкое</option><option value="1">Среднее</option><option value="2">Высокое</option></select></label><label>Полный экран<input type="checkbox" id="s_fs"></label><nav><button data-a="back">Назад</button></nav></section>
+<section id="load" class="on"><p>Полынья не отвечает</p><div><i></i></div></section>
+<script src="game.js"></script></body></html>
